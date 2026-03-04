@@ -20,29 +20,57 @@ const quotes = [
 
 // TODO: Define middleware here
 
+const logRoutes = (req, res, next) => {
+  const time = new Date().toLocaleString();
+  console.log(`${req.method}: ${req.originalUrl} - ${time}`);
+  next();
+};
+// Register the logRoutes middleware globally to log all requests
+
+// Other endpoints and controllers
+
 // 1. logRoutes — logs the HTTP method, URL, and timestamp for every request, then calls next()
 
 // 2. express.static() — generates middleware that serves files from the frontend/ folder
 //    Use path.join(__dirname, '../frontend') to construct the absolute path
 
 // TODO: Register middleware with app.use() before the controllers
-
+const filePath = path.join(__dirname, '../frontend');
+const serveStatic = express.static(filePath)
 
 
 // TODO: Define controllers here
-
+app.use(logRoutes);
+app.use(serveStatic);
 // listQuotes — sends all quotes as JSON
 //   If the request includes a ?topic= query string, send only quotes with a matching topic
+const listQuotes = (req, res, next) => {
+  const topic = req.query.topic;
+  if (!topic) {
+    res.send(quotes);
+    return;
+  }
+  res.send(quotes.filter((quote) => quote.topic === topic.toLowerCase()))
+}
 
 // getQuote — sends a single quote whose id matches req.params.id
 //   If no matching quote is found, respond with 404 and { error: 'No quote with id <id>' }
-
+const getQuote = (req, res, next) => {
+  const id = req.params.id;
+  if (quotes.some(quote => quote.id === Number(id))) {
+    res.send(quotes.find((quote) => quote.id === Number(id)))
+    return;
+  }
+  res.status(404).send({ error: `No quote with id ${id}` });
+}
 
 
 // TODO: Register endpoints here
 
 // GET /api/quotes
+app.get('/api/quotes', listQuotes);
 // GET /api/quotes/:id
+app.get('/api/quotes/:id', getQuote);
 
 
 
